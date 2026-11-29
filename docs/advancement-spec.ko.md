@@ -20,11 +20,11 @@
 
 **Codex 인수인계 갱신 (2026-11-28)**: T3~T5와 T7a~T7b의 개발 작업을 완료했다. T6은 62개 예비 표본을 준비했고 독립 사람 판정은 대기 중이다. 다음 재개 지점은 [T8 결과 및 최종 평가 준비](advancement-closeout.ko.md)다. 최종 동결 F와 최종 평가 실행 경로, ADR 상태 확정이 남아 있다. 아래 기존 재개 기록은 T2 시점의 이력이다.
 
-**현재 상태 (2026-11-28)**: 문서 커밋 `f5e5231`, `5b42ff3`, `873c82f`, `9fd4c8c` 완료. **T0, T1(구현 `304729e`), T2(구현 `b196e4d`) 완료.** 새 모듈: `ml/analysis/splits.py`, `gap_baseline.py`, `grouping.py`, 테스트 포함 전체 테스트 통과. 결과는 `docs/advancement-analysis.ko.md` 10~11절, 원본 산출물은 `work/advancement/T1/`, `T2/`(git 제외). **T2 결과를 사용자에게 보고하고 확인받기 전에는 T3 이후를 구현하지 않는다.** 푸시는 하지 않았다.
+**현재 상태 (2026-11-29 갱신)**: T0~T2는 Claude가, 이후 작업은 Codex가 이어받아 진행했다(이 문서의 T2 시점 서술은 이력이다). T3 후보 생성기, T4 규칙 복원 실험(E1), T5 BusyBox 맥락·X04/X06 개발 검증(E3), T6 판정 시트·κ 계산기, T7a 후보 등록·승인·버전 내보내기, T7b 후보 검토 화면, T8 결과 정리가 구현됐고, 추가로 대시보드 갱신 명령, Slack 알림, 후보 저장·검토 기록이 들어갔다. 최신 결과와 재현 절차는 `docs/advancement-closeout.ko.md`를 따른다. **F는 2026-11-28 06:08:33 UTC로 동결됐고**(동결 파일은 `work/advancement/FREEZE_F_20261128.*`, git 제외), 2026-11-29에 코드·규칙·후보·개발 DB 해시가 현재 파일과 일치함을 확인했다. 전체 테스트 249개 통과. 푸시된 마지막 커밋은 `d648921`이고 이후 로컬 커밋은 푸시 전이다. `main`에는 머지하지 않았다. 남은 일: 팀원의 독립 사람 판정, F 이후 새 배치(12/1 06:08:33 UTC 이후)의 평가, 실제 AI API 연결, 제출 리허설. 사람 판정 100개 목표에는 적격 고유 순서가 부족해 38개가 모자란다. ADR 3개는 `proposed`이다.
 
 **Superpowers**: 설치됨(`~/.claude/plugins`, `enabledPlugins` 활성). 세션 시작 이후에 설치돼서 이 세션의 스킬 목록에 없다. 새 세션(또는 플러그인 다시 불러오기)에서 쓸 수 있다. 재개 시 `mattpocock-skills:domain-modeling`과 Superpowers의 계획·TDD 스킬을 사용한다.
 
-**재개 순서**: ① `CLAUDE.md` ② 이 문서 ③ `docs/advancement-analysis.ko.md`(10절 T1 결과) ④ `docs/team-handoff-advancement.ko.md` ⑤ `docs/adr/` ⑥ `work/advancement/T0_20261128.md`, `work/advancement/T1/`(git 제외) 순으로 읽는다. 새 세션에서는 `git log --oneline -8`로 위 커밋을 확인하고, 다음 작업은 사용자 승인 후 **T2(`grouping.py`)** 이다.
+**재개 순서**: ① `CLAUDE.md` ② 이 문서 ③ `docs/advancement-analysis.ko.md`(10절 T1 결과) ④ `docs/team-handoff-advancement.ko.md` ⑤ `docs/adr/` ⑥ `work/advancement/T0_20261128.md`, `work/advancement/T1/`(git 제외) 순으로 읽는다. (2026-11-29: 먼저 `docs/advancement-closeout.ko.md`를 읽고, F 동결 파일 `work/advancement/FREEZE_F_20261128.md`를 확인한다.) 새 세션에서는 `git log --oneline -12`로 커밋을 확인한다. 다음 작업은 위 "현재 상태"의 남은 일이며 사용자 승인 후 진행한다.
 
 **재개 시 재현 명령** (저장소 루트, 가상환경 `D:\Honeypot\repo\.venv`):
 ```
