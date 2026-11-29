@@ -26,7 +26,14 @@
    ```
    `sessions`·`commands` 형식은 평가기가 읽는 형식과 같다(2026-11-29 개발용 서울 로그 한 파일로 컬럼 확인: `source, session_id, src_ip, protocol, excluded, start_ts, end_ts, n_commands` 모두 존재).
 4. **수신 기록 JSON 작성**: `collection_start_utc`, `collection_end_exclusive_utc`, `received_at_utc`, `previously_accessed`(사전 열람이 없었을 때만 `false`), `sources`(`seoul`·`syd` 중 실제 포함), `database_sha256`(3단계 DB). 사전 열람 여부는 데이터를 다루는 사람이 사실대로 쓴다.
-5. **평가 실행** (결과는 새 파일로, 기존 파일 덮어쓰기 금지):
+5. **사전 점검** (2026-11-29 추가, 읽기 전용): 평가기가 입력 오류로 멈추기 전에 읽기 쉬운 문장으로 문제를 알려 준다. 막는 문제가 0건이어야 6단계로 간다.
+   ```powershell
+   python -m ml.analysis.forward_preflight --freeze work/advancement/FREEZE_F_20261128.json --receipt <수신기록.json> `
+     --candidates work/advancement/T5/X06_freeze.json --development-db D:/Honeypot/repo/data/dashboard/ml.db `
+     --new-db work/advancement/forward/new_syd.db --out work/advancement/forward/E3_result_20261201.json --out work/advancement/forward/E1_result_20261201.json
+   ```
+   점검 항목: 수신 기록 필수 항목, 수집 창·사전 열람 확인, DB 형식·무결성, DB 출처 이름(`syd`/`seoul`), 새 DB 해시, 동결 코드·후보·개발 DB·`cluster.py` 해시, 출력 파일 중복. 해시가 다를 때 **줄바꿈(CRLF/LF)만 다른지**도 알려 준다.
+6. **평가 실행** (결과는 새 파일로, 기존 파일 덮어쓰기 금지):
    ```powershell
    python -m ml.analysis.forward_eval --freeze work/advancement/FREEZE_F_20261128.json --receipt <수신기록.json> `
      --candidates work/advancement/T5/X06_freeze.json --development-db D:/Honeypot/repo/data/dashboard/ml.db `
@@ -37,13 +44,15 @@
      --telnet-model work/advancement/FROZEN_BACKUP_20261128/frozen_telnet.joblib --out work/advancement/forward/E1_result_20261201.json
    ```
    (경로는 2026-11-29에 확인한 것: 동결 훈련 DB·텔넷 모델의 해시가 `FREEZE_F_20261128.json`과 일치하는 파일이다.)
-6. **결과 보고**: 출처별 분모, 전체·미관측 결과와 신뢰구간, 노이즈, 규칙 중복을 보고한다. 파일럿이면 표기한다. 결과를 보고 후보·임계값을 바꾸지 않는다(바꾸려면 새 ID와 새 F).
+7. **결과 보고**: 출처별 분모, 전체·미관측 결과와 신뢰구간, 노이즈, 규칙 중복을 보고한다. 파일럿이면 표기한다. 결과를 보고 후보·임계값을 바꾸지 않는다(바꾸려면 새 ID와 새 F).
 
 ## 3. 동결 증거 보존 (2026-11-29 조치)
 
 - 동결 훈련 DB, 동결 텔넷 모델, X06 동결본, X04 동결본, 동결 시점 `rules.yaml`, `FREEZE_F_20261128.*`를 `work/advancement/FROZEN_BACKUP_20261128/`에 복사하고 `SHA256SUMS.txt`를 만들었다(원본과 해시 일치 확인).
 - **주의**: `ml/analysis/grouping.py`나 `splits.py run`을 `work/advancement/T2`에 다시 돌리면 해당 폴더를 지우고 다시 만들어 동결 모델의 해시가 바뀐다. 재실행은 반드시 새 출력 폴더로 한다. 평가에는 위 백업 폴더의 파일을 쓴다.
 - `work/`는 git 제외다. 이 PC 밖의 위치(외장 저장소 등)에 백업 폴더를 한 번 더 복사하기를 권한다.
+- **줄바꿈 주의 (2026-11-29 확인)**: 동결 해시(`cluster.py` `a949b204…`, `rules.yaml` `96c85de7…`)는 이 PC 작업 사본의 **CRLF** 기준이다. 저장소에는 LF로 저장돼 있어 해시가 다르다(`cluster.py` `9008c4fe…`, `rules.yaml` `618e9cad…`). 그래서 **평가는 이 PC의 현재 작업 사본에서만 실행**하고, 새로 clone한 사본·다른 PC·Linux에서는 실행하지 않는다. 줄바꿈 설정(`core.autocrlf`)이나 `.gitattributes`를 바꾸지 않는다(바꾸면 동결 해시와 어긋난다). 다른 환경에서 꼭 필요하면 사전 점검이 "줄바꿈만 다르다"고 알려 주며, 그때는 CRLF로 맞춘 사본으로 실행한다.
+- **동결 코드 사본**: `work/advancement/FROZEN_BACKUP_20261128/code_snapshot/`에 동결 코드 14개의 사본과 `MANIFEST.txt`를 두었다(해시 모두 일치 확인). 동결 대상 코드(`ml/cluster.py`, `ingest.py`, `match_signatures.py`, `ml/analysis/splits.py`, `grouping.py`, `forward_eval.py` 등)는 최종 평가 전에 수정하지 않는다. 고치려면 새 F를 정해야 한다.
 
 ## 4. 제출 시 말해야 할 것과 말하면 안 되는 것
 
