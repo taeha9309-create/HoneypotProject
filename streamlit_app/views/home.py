@@ -1,6 +1,6 @@
 """홈: 발표·첫인상용 한 장 요약. 처음 보는 사람이 1분 안에 '무슨 일이 일어나고 있나'를 이해하도록 칸을 줄였다.
 
-위에서 아래로: ① 상황 한 줄 ② 큰 숫자 4개 ③ 3D 지구본 + AI가 묶은 공격 유형 + 위험 행동 ④ 추이 + 지금 할 일.
+위에서 아래로: ① 상황 한 줄 ② 큰 숫자 4개 ③ 3D 지구본 + 비슷한 행동끼리 묶은 결과 + 위험 행동 ④ 추이 + 지금 할 일.
 자세한 표·필터는 '상세 현황'(overview.py)과 다른 페이지에 그대로 있다. 숫자는 모두 같은 계산(data·intel·patterns)을 쓴다.
 지구본의 선은 수집된 로그의 국가별 접속을 보여 주는 연출이며 실시간이 아니다.
 """
@@ -29,7 +29,7 @@ if not f.sources or not f.protocols:
 sc = D.scope(ds, f)
 scope_kind = '전체 기간' if f.full_period else ('하루' if f.days == 1 else '선택 기간')
 period = f'{f.start:%m-%d}' if f.days == 1 else f'{f.start:%m-%d} ~ {f.end:%m-%d}'
-C.page_header('Home', f'{scope_kind} {period} KST', '일부러 열어 둔 가짜 서버(허니팟)에 들어온 해킹 시도를 모아, AI로 비슷한 것끼리 분류했습니다.')
+C.page_header('Home', f'{scope_kind} {period} KST', '일부러 열어 둔 가짜 서버(허니팟)에 들어온 해킹 시도를 모아, 비슷한 것끼리 자동으로 묶었습니다.')
 version = C._version()
 
 # 큰 숫자·카드 제목을 발표 화면에 맞게 키운다 (이 페이지에서만)
@@ -132,7 +132,7 @@ with left:
 with right:
     ml_version = (C.DATA_DIR / 'ml.db').stat().st_mtime_ns if (C.DATA_DIR / 'ml.db').exists() else 0
     ct = clusters_cached(version, ml_version, f)
-    with C.card('AI가 묶은 공격 유형', help='명령 입력 흐름이 비슷한 세션을 머신러닝(군집화)이 사람 없이 묶은 결과입니다. 이름은 자동으로 붙인 것이며 '
+    with C.card('비슷한 행동끼리 묶은 결과', help='명령 입력 흐름이 비슷한 세션을 머신러닝(군집화)이 사람 없이 묶은 결과입니다. 이름은 자동으로 붙인 것이며 '
                                       '검증된 공격 분류가 아닙니다. 군집 번호는 학습 때마다 바뀝니다.'):
         if ct.empty:
             st.caption('군집 결과가 없습니다. (패턴 분석 페이지 참고)')
@@ -194,8 +194,8 @@ with right:
     bl = b['blocklist']
     fs = b['files']
     with C.card('지금 할 일', help='허니팟 관측을 근거로 실제 환경에 적용할 조치입니다. 목록·CSV는 위협 정보(IOC) 페이지에 있습니다.'):
-        todo = [('차단', C.RED, f'위험 IP {int((bl["tier"] == 1).sum()):,}개 방화벽 차단',
-                 f'내려받아 실행·다운로드·흔적 삭제를 한 IP (검토 대상 {int((bl["tier"] == 2).sum()):,}개 별도)'),
+        todo = [('차단', C.RED, f'위험 IP {int((bl["tier"] == 1).sum()):,}개 차단 검토',
+                 f'내려받아 실행·다운로드·흔적 삭제를 한 IP · 차단 전 오탐·공유 IP인지 확인 (검토 대상 {int((bl["tier"] == 2).sum()):,}개 별도)'),
                 ('차단', C.RED, f'다운로드 서버 {len(b["servers"]):,}개로 나가는 연결 확인', '우리 서버가 접속한 기록이 있으면 감염 의심'),
                 ('등록', C.CYAN, f'파일 해시 {fs["unique_hashes"]:,}개 백신·EDR 등록', '내부 서버에서 같은 파일 검색')]
         st.markdown('<div class="hp-todo">' + ''.join(
@@ -265,7 +265,7 @@ with c3:
 # ---------------------------------------------------------------- ⑥ 유형별 추이 · 비밀번호
 c1, c2 = st.columns([1.55, 1])
 with c1:
-    with C.card('AI가 묶은 유형별 일별 추이', help='위 "AI가 묶은 공격 유형"의 상위 5개 이름별 일별 세션 수입니다. 나머지는 "기타"로 묶었습니다. '
+    with C.card('묶음별 일별 추이', help='위 "비슷한 행동끼리 묶은 결과"의 상위 5개 이름별 일별 세션 수입니다. 나머지는 "기타"로 묶었습니다. '
                                               '이름은 입력을 보고 붙인 추정입니다.'):
         m = ml_data(ml_version)
         if m is None or ct.empty:
