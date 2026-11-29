@@ -1,3 +1,5 @@
 scikit-learn==1.7.2
 hdbscan==0.8.44
 joblib==1.5.2
+numpy==2.2.6
+scipy==1.15.3
