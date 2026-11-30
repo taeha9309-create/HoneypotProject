@@ -1,6 +1,5 @@
 """두 페이지가 같이 쓰는 설정, 데이터 적재, 표시 도우미."""
 import argparse
-from hashlib import sha256
 from html import escape
 import json
 import math
@@ -65,7 +64,7 @@ def _version():
 @st.cache_resource(show_spinner='데이터 불러오는 중…')
 def _dataset(data_dir, rules_path, version):
     rules = load_rules(rules_path)
-    rules_sha256 = sha256(Path(rules_path).read_bytes()).hexdigest()
+    rules_sha256 = D.rules_hash_variants(Path(rules_path).read_bytes())  # 줄바꿈(CRLF/LF)만 다른 사본도 같은 규칙으로 본다
     return D.load(data_dir, rules, rules_sha256=rules_sha256)
 
 

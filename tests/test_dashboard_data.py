@@ -89,6 +89,21 @@ class DashboardBuildAndDataTests(unittest.TestCase):
         stale = D.load(self.out, self.rules, rules_sha256='0' * 64)
         self.assertTrue(any('탐지 결과를 갱신하세요' in message for message in stale.warnings))
 
+    def test_accepts_any_listed_rules_hash(self):
+        actual = sha256((ROOT / 'signatures/rules.yaml').read_bytes()).hexdigest()
+        self.assertEqual(D.load(self.out, self.rules, rules_sha256=['0' * 64, actual]).warnings, [])
+        stale = D.load(self.out, self.rules, rules_sha256=['0' * 64, '1' * 64])
+        self.assertTrue(any('탐지 결과를 갱신하세요' in message for message in stale.warnings))
+
+    def test_rules_hash_variants_cover_line_endings(self):
+        crlf = b'a: 1\r\nb: 2\r\n'
+        lf = b'a: 1\nb: 2\n'
+        variants = D.rules_hash_variants(crlf)
+        self.assertIn(sha256(crlf).hexdigest(), variants)
+        self.assertIn(sha256(lf).hexdigest(), variants)       # 리눅스 사본(LF)에서도 같은 결과가 일치해야 한다
+        self.assertEqual(set(D.rules_hash_variants(lf)), set(variants))
+        self.assertNotIn(sha256(b'a: 1\nb: 3\n').hexdigest(), variants)  # 내용이 다르면 일치하지 않는다
+
     def test_build_contents(self):
         with closing(sqlite3.connect(self.out / 'dashboard.db')) as con:
             logins = con.execute('SELECT session_id, success FROM login_events ORDER BY ts').fetchall()

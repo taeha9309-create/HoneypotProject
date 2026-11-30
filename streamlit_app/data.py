@@ -12,6 +12,7 @@ build_db.py가 만든 data/dashboard/ 아래 DB만 읽는다.
 from collections import Counter, defaultdict
 from contextlib import closing
 from dataclasses import dataclass, field
+from hashlib import sha256
 from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
@@ -124,6 +125,14 @@ def _kst(series):
     return pd.to_datetime(series, utc=True, format='ISO8601').dt.tz_convert(KST)
 
 
+def rules_hash_variants(raw):
+    """규칙 파일 바이트의 해시를 줄바꿈(그대로, LF, CRLF) 세 가지로 돌려준다.
+    같은 내용인데 Windows(CRLF)에서 만든 결과를 리눅스(LF) 사본에서 열어도 '규칙이 다르다'는 경고가 뜨지 않게 한다."""
+    lf = raw.replace(b'\r\n', b'\n')
+    crlf = lf.replace(b'\n', b'\r\n')
+    return tuple(dict.fromkeys(sha256(blob).hexdigest() for blob in (raw, lf, crlf)))
+
+
 def load(data_dir, rules, *, rules_sha256=None):
     data_dir = Path(data_dir)
     side = data_dir / 'dashboard.db'
@@ -142,7 +151,7 @@ def load(data_dir, rules, *, rules_sha256=None):
         built_rules_sha256 = meta.get('rules_sha256')
         if not built_rules_sha256:
             warnings.append('이 데이터에는 탐지 규칙 버전 기록이 없습니다. 갱신 후 확인하세요.')
-        elif built_rules_sha256 != rules_sha256:
+        elif built_rules_sha256 not in ({rules_sha256} if isinstance(rules_sha256, str) else set(rules_sha256)):
             warnings.append('현재 규칙과 표시 중인 탐지 결과의 규칙이 다릅니다. 탐지 결과를 갱신하세요.')
     for row in sources.itertuples():
         path = data_dir / row.db
