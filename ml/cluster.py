@@ -50,6 +50,9 @@ FINAL_REASON = ("2026-11-07 syd Telnet 데이터 기준. 큰 군집 4개는 mcs=
 UNIQUE_SIZES = (5, 10, 20)  # 비교용: 고유 시퀀스 단위 HDBSCAN
 DBSCAN_EPS = (0.1, 0.2, 0.3, 0.5)
 OUTLIER_QUANTILE = 0.95  # 신규 패턴 후보: 프로토콜별 이상 점수 상위 5%
+# 신규 패턴 후보: 이상 점수 절대 하한. 반복 봇 때문에 점수가 0 근처에 몰리면 95분위수가 사실상 0이 되어
+# 0에 가까운 세션까지 후보가 되므로 하한을 같이 둔다(시드니 11/25: 0.05·0.1 모두 35종 67세션으로 같음)
+MIN_OUTLIER_SCORE = 0.05
 RECENT_DAYS = 7  # 신규 패턴 후보: 데이터의 마지막 시각 기준 최근 7일 안에 처음 나온 군집
 
 SCHEMA = """
@@ -409,6 +412,11 @@ def assign(con, out_dir, models_dir):
 
 # ---------------------------------------------------------------- 결과물
 
+def outlier_threshold(scores):
+    """신규 패턴 후보의 이상 점수 기준: 상위 5% 경계와 절대 하한 중 큰 값."""
+    return max(float(np.quantile(scores, OUTLIER_QUANTILE)), MIN_OUTLIER_SCORE)
+
+
 def parse_ts(ts):
     return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
@@ -461,13 +469,13 @@ def write_outputs(con, out_dir):
     threshold = {}
     for proto in PROTOCOLS:
         sc = [v[2] for v in ml.values() if v[0] == proto]
-        threshold[proto] = float(np.quantile(sc, OUTLIER_QUANTILE)) if sc else None
+        threshold[proto] = outlier_threshold(sc) if sc else None
     groups = defaultdict(list)
     for k, (proto, c, sc, _) in ml.items():
         reasons = []
         if c == -1:
             reasons.append("noise")
-        if sc > 0 and sc >= threshold[proto]:
+        if sc >= threshold[proto]:
             reasons.append("outlier")
         if c != -1 and first_seen[(proto, c)] >= latest - timedelta(days=RECENT_DAYS):
             reasons.append("recent_cluster")

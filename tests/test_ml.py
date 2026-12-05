@@ -7,7 +7,8 @@ import tempfile
 import unittest
 
 import ingest
-from ml.cluster import TEST_IPS, assign, fit, normalize_part, normalize_session, seq_weights, split_command
+from ml.cluster import (MIN_OUTLIER_SCORE, TEST_IPS, assign, fit, normalize_part, normalize_session,
+                        outlier_threshold, seq_weights, split_command)
 
 
 class NormalizeTests(unittest.TestCase):
@@ -76,6 +77,19 @@ class WeightTests(unittest.TestCase):
         index = {('x',): 0, ('y',): 1}
         self.assertEqual(seq_weights(list(sessions), norm, sessions, index, 0), [10, 1])
         self.assertEqual(seq_weights(list(sessions), norm, sessions, index, 5), [7, 1])  # a 8→5, b 2
+
+
+class OutlierThresholdTests(unittest.TestCase):
+    def test_scores_piled_near_zero_use_floor(self):
+        # 반복 봇: 96%가 0 근처(부동소수점 오차 수준), 4%만 진짜로 떨어진 세션
+        scores = [3.55e-6] * 960 + [0.33] * 40
+        t = outlier_threshold(scores)
+        self.assertEqual(t, MIN_OUTLIER_SCORE)  # 95분위수(3.55e-6)가 아니라 하한
+        self.assertEqual(sum(s >= t for s in scores), 40)
+
+    def test_spread_scores_keep_quantile(self):
+        scores = [i / 100 for i in range(101)]  # 0.00 ~ 1.00
+        self.assertAlmostEqual(outlier_threshold(scores), 0.95)
 
 
 class PipelineTests(unittest.TestCase):
